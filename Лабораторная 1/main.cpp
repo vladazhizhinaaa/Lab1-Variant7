@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <limits>
 #include <string>
+#include <sstream>
 
 #define NOMINMAX
 #include <windows.h>
@@ -25,13 +26,20 @@ void showMenu() {
     std::cout << "Выберите действие: ";
 }
 
-// Ввод целого числа
+// Улучшенная проверка ввода целого числа
 int readNumber() {
+    std::string line;
     int number;
+    char extra;
 
-    if (!(std::cin >> number))
-        throw std::runtime_error(
-            "Необходимо ввести целое число");
+    if (!std::getline(std::cin >> std::ws, line))
+        throw std::runtime_error("Ошибка ввода");
+
+    std::istringstream stream(line);
+
+    if (!(stream >> number) || (stream >> extra))
+        throw std::invalid_argument(
+            "Введите только целое число");
 
     return number;
 }
@@ -61,9 +69,10 @@ std::string readFilename() {
 
     std::cout << "Введите имя файла (например, ships.txt): ";
 
-    std::getline(std::cin >> std::ws, filename);
+    if (!std::getline(std::cin >> std::ws, filename))
+        throw std::runtime_error("Ошибка ввода");
 
-    if (!std::cin || filename.empty())
+    if (filename.empty())
         throw std::invalid_argument(
             "Некорректное имя файла");
 
@@ -72,7 +81,7 @@ std::string readFilename() {
 
 // Главная функция
 int main() {
-    // Настройка русского языка в консоли
+    // Настройка русского языка
     SetConsoleCP(CP_UTF8);
     SetConsoleOutputCP(CP_UTF8);
 
@@ -141,11 +150,16 @@ int main() {
             if (std::cin.eof())
                 return 0;
 
-            std::cin.clear();
+            // Очистка потока при ошибке ввода
+            if (std::cin.fail()) {
+                std::cin.clear();
 
-            std::cin.ignore(
-                std::numeric_limits<std::streamsize>::max(),
-                '\n');
+                std::cin.ignore(
+                    std::numeric_limits<std::streamsize>::max(),
+                    '\n');
+            }
+
+            std::cout << "Попробуйте еще раз.\n";
         }
     }
 }
